@@ -118,7 +118,8 @@ const actions = {
 }
 
 // Seule la fenêtre pilote l'arrière-plan : un message d'une autre extension, ou venu d'un onglet (le script de
-// contenu tourne dans des pages tierces), est ignoré
+// contenu tourne dans des pages tierces), est ignoré. Une page de l'extension ouverte dans un onglet (une future
+// page d'options) ne pourrait donc rien commander sans adapter ce contrôle
 export function traiter(message, expediteur, repondre) {
   if (expediteur.id !== chrome.runtime.id || expediteur.tab) return false
   const action = actions[message?.type]
