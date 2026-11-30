@@ -12,6 +12,7 @@ export function configProduction(texte) {
   return texte.replace(LIGNE_API, `export const API_URL = '${API_PRODUCTION}'`)
 }
 
+// Retirer l'accès à l'API du dev nettoie le manifeste publié, sans réduire les droits : <all_urls> les couvre déjà
 export function manifesteProduction(manifeste) {
   const acces = manifeste.host_permissions ?? []
   if (!acces.includes(`${API_PRODUCTION}/*`)) throw new Error(`manifest.json : l'accès à ${API_PRODUCTION}/* manque`)
