@@ -58,7 +58,7 @@ JavaScript sans framework, sans étape de construction ni dépendance à l'exéc
 - **Script de contenu** : cherche les titres dans le texte de la page et les surligne, puis surveille les modifications de la page. Le retrait du surlignage remet les nœuds de texte d'origine eux-mêmes, pour ne pas casser un site fait avec React ou Vue.
 - **Fenêtre** : connexion, interrupteur de l'onglet, rafraîchissement et déconnexion, en passant toujours par l'arrière-plan.
 
-Le détail (organisation du code, messages entre la fenêtre et l'arrière-plan, règles de surlignage) est dans le [`CLAUDE.md`](CLAUDE.md) du dépôt.
+L'organisation du code et les messages entre la fenêtre et l'arrière-plan sont décrits dans le [`CLAUDE.md`](CLAUDE.md) du dépôt ; le fonctionnement du surlignage, dans les commentaires de `src/lib/correspondance.js` et `src/contenu.js`, et ses règles dans les [règles métier de l'extension](https://github.com/remi-leconte/dramatoons-workspace/blob/main/.claude/skills/regles-metier/extension.md).
 
 ## Démarrer en local
 
@@ -91,7 +91,7 @@ docker compose run --rm node npm test     # tests
 
 ## Livraison
 
-`npm run build` construit le zip de production dans `dist/` : une copie de `src/` qui appelle l'API de production, refusée s'il y reste une adresse du développement. Un tag `vX.Y.Z` posé sur `main` relance les vérifications et les tests, puis joint ce zip à la release GitHub du tag. Le même zip est ensuite envoyé à la main sur le store de Mozilla ; sur Chrome et les autres navigateurs Chromium, il s'installe à la main. Le détail est dans les sections « Zip de production » et « Livraison » du [`CLAUDE.md`](CLAUDE.md).
+`npm run build` construit le zip de production dans `dist/` : une copie de `src/` qui appelle l'API de production, refusée s'il y reste une adresse du développement. Un tag `vX.Y.Z` posé sur `main` relance les vérifications et les tests, puis joint ce zip à la release GitHub du tag. Le même zip est ensuite envoyé à la main sur le store de Mozilla ; sur Chrome et les autres navigateurs Chromium, il s'installe à la main. Le détail du zip est dans la section « Zip de production » du [`CLAUDE.md`](CLAUDE.md), celui de la livraison dans le [skill `ci-livraison`](https://github.com/remi-leconte/dramatoons-workspace/blob/main/.claude/skills/ci-livraison/SKILL.md) du dépôt `dramatoons-workspace`.
 
 ## Projet Dramatoons
 

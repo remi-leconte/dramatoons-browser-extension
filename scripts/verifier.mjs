@@ -46,7 +46,7 @@ const fichiersJs = (dossier) =>
     return /\.m?js$/.test(entree.name) ? [chemin] : []
   })
 
-// Convention du dépôt (CLAUDE.md, « Organisation ») : un module porte l'extension .mjs, un script classique l'extension .js.
+// Convention du dépôt (CLAUDE.md, « Convention des fichiers JS de src/ ») : un module porte l'extension .mjs, un script classique l'extension .js.
 // node --check lirait les .js comme des modules (`"type": "module"` de package.json) et laisserait passer un `import`
 // qui casserait l'extension : ils sont donc vérifiés comme des scripts classiques. Seul l'arrière-plan déclaré
 // `"type": "module"` peut être un .js chargé en module
