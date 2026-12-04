@@ -82,7 +82,7 @@ Après une modification, recharger l'extension depuis la même page, puis l'ongl
 
 - **Tests** : Vitest, sur la session et ses renouvellements, l'activation des onglets, la correspondance des titres, le surlignage et son retrait (y compris les pages qui changent), la fenêtre et la construction du zip de production. Ils tournent dans un DOM simulé (happy-dom), avec une API `chrome` simulée, et ne contactent jamais l'API.
 - **Vérifications** : validité du manifeste et des fichiers qu'il référence, syntaxe de chaque fichier JavaScript, et `web-ext lint`, le validateur de Mozilla, sur `src/` et sur la copie de production : tout avertissement fait échouer la CI, sauf celui de la clé `service_worker`, que Firefox ignore volontairement parce qu'elle sert aux navigateurs Chromium.
-- **Intégration continue** (GitHub Actions) : vérifications, construction du zip et tests sur chaque pull request. Une relecture par IA relit en plus chaque pull request, en priorité sur la sécurité et les règles métier ; la moindre remarque la bloque.
+- **Intégration continue** (GitHub Actions) : vérifications, construction du zip et tests sur chaque pull request. Une relecture par IA relit en plus chaque pull request, en priorité sur la sécurité et les règles métier : toute remarque bloquante la bloque, et les remarques mineures pendant 2 tours seulement.
 
 ```sh
 docker compose run --rm node npm run ci   # vérifications et construction du zip
