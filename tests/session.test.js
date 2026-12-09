@@ -44,6 +44,13 @@ describe('connexion (règles « extension - connexion » 1 et 2)', () => {
     expect(await connecter('lecteur', 'faux')).toEqual({ ok: false, message: 'Identifiants invalides.' })
   })
 
+  it('remplace le message anglais du blocage des tentatives par « Trop de tentatives de connexion. Réessayez dans une minute. »', async () => {
+    fetch.mockResolvedValueOnce(reponse(429, { code: 429, message: 'Too many failed login attempts, please try again in 1 minute.' }))
+
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Trop de tentatives de connexion. Réessayez dans une minute.' })
+    expect(await chrome.storage.local.get('jeton')).toEqual({})
+  })
+
   it('affiche « Identifiants invalides. » quand l’API ne donne pas de message', async () => {
     fetch.mockResolvedValueOnce(reponse(401))
 
