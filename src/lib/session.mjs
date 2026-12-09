@@ -2,6 +2,7 @@ import { API_URL } from '../config.mjs'
 
 const ERREUR_SERVEUR = 'Erreur de connexion au serveur.'
 const IDENTIFIANTS_INVALIDES = 'Identifiants invalides.'
+const TROP_DE_TENTATIVES = 'Trop de tentatives de connexion. Réessayez dans une minute.'
 
 // Une API qui accepte la connexion sans répondre laisserait la fenêtre vide jusqu'au délai du navigateur :
 // au-delà, l'appel échoue comme une panne réseau (erreur, sans déconnexion)
@@ -28,6 +29,8 @@ export async function connecter(login, motDePasse) {
     return { ok: false, message: ERREUR_SERVEUR }
   }
   if (reponse.status >= 500) return { ok: false, message: ERREUR_SERVEUR }
+  // Le message de l'API est en anglais
+  if (reponse.status === 429) return { ok: false, message: TROP_DE_TENTATIVES }
 
   const donnees = await reponse.json().catch(() => ({}))
   if (reponse.ok && donnees.token) {
