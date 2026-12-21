@@ -2,7 +2,6 @@ import { API_URL } from '../config.mjs'
 
 const ERREUR_SERVEUR = 'Erreur de connexion au serveur.'
 const IDENTIFIANTS_INVALIDES = 'Identifiants invalides.'
-const TROP_DE_TENTATIVES = 'Trop de tentatives de connexion. Réessayez dans une minute.'
 
 // Une API qui accepte la connexion sans répondre laisserait la fenêtre vide jusqu'au délai du navigateur :
 // au-delà, l'appel échoue comme une panne réseau (erreur, sans déconnexion)
@@ -12,6 +11,14 @@ const expiration = () => AbortSignal.timeout(DELAI_API_MS)
 // Le jeton de renouvellement est à usage unique : deux renouvellements simultanés feraient échouer le second,
 // qui déconnecterait l'utilisateur. Les requêtes qui reçoivent un 401 en même temps attendent donc le même
 let renouvellementEnCours = null
+
+/** Message d'un refus 429, avec l'attente de son en-tête Retry-After (secondes), en minutes arrondies au-dessus. */
+function tropDeTentatives(reponse) {
+  const secondes = Number(reponse.headers.get('Retry-After') ?? '')
+  if (!Number.isFinite(secondes) || secondes <= 0) return 'Trop de tentatives de connexion. Réessayez plus tard.'
+  const minutes = Math.ceil(secondes / 60)
+  return `Trop de tentatives de connexion. Réessayez ${minutes === 1 ? 'dans une minute' : `dans ${minutes} minutes`}.`
+}
 
 /**
  * @returns {Promise<{ ok: true } | { ok: false, message: string }>}
@@ -30,7 +37,7 @@ export async function connecter(login, motDePasse) {
   }
   if (reponse.status >= 500) return { ok: false, message: ERREUR_SERVEUR }
   // Le message de l'API est en anglais
-  if (reponse.status === 429) return { ok: false, message: TROP_DE_TENTATIVES }
+  if (reponse.status === 429) return { ok: false, message: tropDeTentatives(reponse) }
 
   const donnees = await reponse.json().catch(() => ({}))
   if (reponse.ok && donnees.token) {

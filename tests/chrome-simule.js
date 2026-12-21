@@ -40,9 +40,9 @@ export function simulerChrome({ ongletActif = { id: 7 } } = {}) {
 }
 
 /** Réponse HTTP JSON pour un faux fetch. */
-export function reponse(status, corps) {
+export function reponse(status, corps, entetes = {}) {
   return new Response(corps === undefined ? null : JSON.stringify(corps), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...entetes },
   })
 }

@@ -44,11 +44,29 @@ describe('connexion (règles « extension - connexion » 1 et 2)', () => {
     expect(await connecter('lecteur', 'faux')).toEqual({ ok: false, message: 'Identifiants invalides.' })
   })
 
-  it('remplace le message anglais du blocage des tentatives par « Trop de tentatives de connexion. Réessayez dans une minute. »', async () => {
-    fetch.mockResolvedValueOnce(reponse(429, { code: 429, message: 'Too many failed login attempts, please try again in 1 minute.' }))
+  it('remplace le message anglais du blocage des tentatives par « Trop de tentatives de connexion. Réessayez dans une minute. » pour une attente d’une minute ou moins', async () => {
+    fetch.mockResolvedValueOnce(reponse(429, { code: 429, message: 'Too many failed login attempts, please try again in 1 minute.' }, { 'Retry-After': '60' }))
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Trop de tentatives de connexion. Réessayez dans une minute.' })
 
+    fetch.mockResolvedValueOnce(reponse(429, { code: 429 }, { 'Retry-After': '1' }))
     expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Trop de tentatives de connexion. Réessayez dans une minute.' })
     expect(await chrome.storage.local.get('jeton')).toEqual({})
+  })
+
+  it('donne l’attente en minutes entières, arrondies au-dessus, pour un blocage plus long', async () => {
+    fetch.mockResolvedValueOnce(reponse(429, { code: 429 }, { 'Retry-After': '61' }))
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Trop de tentatives de connexion. Réessayez dans 2 minutes.' })
+
+    fetch.mockResolvedValueOnce(reponse(429, { code: 429 }, { 'Retry-After': '3720' }))
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Trop de tentatives de connexion. Réessayez dans 62 minutes.' })
+  })
+
+  it('dit « Réessayez plus tard » sans attente lisible', async () => {
+    fetch.mockResolvedValueOnce(reponse(429, { code: 429 }))
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Trop de tentatives de connexion. Réessayez plus tard.' })
+
+    fetch.mockResolvedValueOnce(reponse(429, { code: 429 }, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }))
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Trop de tentatives de connexion. Réessayez plus tard.' })
   })
 
   it('affiche « Identifiants invalides. » quand l’API ne donne pas de message', async () => {
