@@ -44,9 +44,8 @@ export async function connecter(login, motDePasse) {
     await chrome.storage.local.set({ jeton: donnees.token, jetonRenouvellement: donnees.refresh_token ?? null })
     return { ok: true }
   }
-  // « Invalid credentials. » est le message anglais par défaut de l'API pour un login ou un mot de passe faux ;
-  // ses autres refus (compte désactivé) sont déjà en français
-  const message = typeof donnees.message === 'string' && donnees.message !== 'Invalid credentials.'
+  // Seuls les refus qui portent un identifiant (compte désactivé, mot de passe fuité) ont un message en français
+  const message = typeof donnees.type === 'string' && typeof donnees.message === 'string'
     ? donnees.message
     : IDENTIFIANTS_INVALIDES
   return { ok: false, message }
