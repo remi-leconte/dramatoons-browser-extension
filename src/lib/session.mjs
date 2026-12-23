@@ -2,6 +2,8 @@ import { API_URL } from '../config.mjs'
 
 const ERREUR_SERVEUR = 'Erreur de connexion au serveur.'
 const IDENTIFIANTS_INVALIDES = 'Identifiants invalides.'
+// Refus dont le message de l'API s'affiche tel quel
+const REFUS_RECONNUS = ['compte-desactive', 'mot-de-passe-fuite']
 
 // Une API qui accepte la connexion sans répondre laisserait la fenêtre vide jusqu'au délai du navigateur :
 // au-delà, l'appel échoue comme une panne réseau (erreur, sans déconnexion)
@@ -44,8 +46,7 @@ export async function connecter(login, motDePasse) {
     await chrome.storage.local.set({ jeton: donnees.token, jetonRenouvellement: donnees.refresh_token ?? null })
     return { ok: true }
   }
-  // Seuls les refus qui portent un identifiant (compte désactivé, mot de passe fuité) ont un message en français
-  const message = typeof donnees.type === 'string' && typeof donnees.message === 'string'
+  const message = REFUS_RECONNUS.includes(donnees.type) && typeof donnees.message === 'string'
     ? donnees.message
     : IDENTIFIANTS_INVALIDES
   return { ok: false, message }

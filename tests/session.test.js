@@ -52,6 +52,12 @@ describe('connexion (règles « extension - connexion » 1 et 2)', () => {
     expect(await connecter('lecteur', 'faux')).toEqual({ ok: false, message: 'Identifiants invalides.' })
   })
 
+  it('affiche « Identifiants invalides. » pour un refus dont l’identifiant n’est pas reconnu', async () => {
+    fetch.mockResolvedValueOnce(reponse(401, { type: 'autre-refus', code: 401, message: 'Other refusal' }))
+
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Identifiants invalides.' })
+  })
+
   it('remplace le message anglais des identifiants faux par « Identifiants invalides. »', async () => {
     fetch.mockResolvedValueOnce(reponse(401, { code: 401, message: 'Invalid credentials.' }))
 
