@@ -32,10 +32,30 @@ describe('connexion (règles « extension - connexion » 1 et 2)', () => {
   })
 
   it('affiche le message de l’API pour un compte désactivé', async () => {
-    fetch.mockResolvedValueOnce(reponse(401, { code: 401, message: 'Votre compte a été désactivé.' }))
+    fetch.mockResolvedValueOnce(reponse(401, { type: 'compte-desactive', code: 401, message: 'Votre compte a été désactivé.' }))
 
     expect(await connecter('desactive', 'secret')).toEqual({ ok: false, message: 'Votre compte a été désactivé.' })
     expect(chrome.storage.local.donnees).toEqual({})
+  })
+
+  it('affiche le message de l’API pour un mot de passe fuité', async () => {
+    const message = 'Votre mot de passe figure dans une fuite de données connue. Connectez-vous sur le site pour en choisir un nouveau.'
+    fetch.mockResolvedValueOnce(reponse(403, { type: 'mot-de-passe-fuite', code: 403, message }))
+
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message })
+    expect(chrome.storage.local.donnees).toEqual({})
+  })
+
+  it('affiche « Identifiants invalides. » pour un refus sans identifiant, quel que soit son message', async () => {
+    fetch.mockResolvedValueOnce(reponse(401, { code: 401, message: 'Bad credentials' }))
+
+    expect(await connecter('lecteur', 'faux')).toEqual({ ok: false, message: 'Identifiants invalides.' })
+  })
+
+  it('affiche « Identifiants invalides. » pour un refus dont l’identifiant n’est pas reconnu', async () => {
+    fetch.mockResolvedValueOnce(reponse(401, { type: 'autre-refus', code: 401, message: 'Other refusal' }))
+
+    expect(await connecter('lecteur', 'secret')).toEqual({ ok: false, message: 'Identifiants invalides.' })
   })
 
   it('remplace le message anglais des identifiants faux par « Identifiants invalides. »', async () => {
