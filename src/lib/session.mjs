@@ -14,6 +14,10 @@ const expiration = () => AbortSignal.timeout(DELAI_API_MS)
 // qui déconnecterait l'utilisateur. Les requêtes qui reçoivent un 401 en même temps attendent donc le même
 let renouvellementEnCours = null
 
+// Change à chaque fin de session : une requête commencée avant n'écrit plus de jetons, n'efface pas une session
+// ouverte depuis, et rend « non connecté » (sauf si le corps de sa réponse est déjà en cours de lecture)
+let numeroSession = 0
+
 /** Message d'un refus 429, avec l'attente de son en-tête Retry-After (secondes), en minutes arrondies au-dessus. */
 function tropDeTentatives(reponse) {
   const secondes = Number(reponse.headers.get('Retry-After') ?? '')
@@ -68,9 +72,53 @@ export function surDeconnexion(action) {
   apresDeconnexion = action
 }
 
-export async function deconnecter() {
-  await chrome.storage.local.remove(['jeton', 'jetonRenouvellement'])
+function effacerSession() {
+  numeroSession += 1
+  renouvellementEnCours = null
+  return chrome.storage.local.remove(['jeton', 'jetonRenouvellement'])
+}
+
+async function terminerSession() {
+  await effacerSession()
   await apresDeconnexion()
+}
+
+/** Déconnexion demandée : immédiate dans le navigateur, la session est ensuite fermée sur l'API sans être attendue. */
+export async function deconnecter() {
+  // Lecture demandée et session effacée sans attente entre les deux : aucun renouvellement ne peut commencer ni
+  // finir entre-temps avec une clé que la fermeture ne connaîtrait pas
+  const enCours = renouvellementEnCours
+  const lecture = chrome.storage.local.get('jetonRenouvellement')
+  await effacerSession()
+  const { jetonRenouvellement } = await lecture
+  // Avant le nettoyage des onglets, qu'une page bloquée peut retenir sans fin. Limite acceptée : la fenêtre attend
+  // alors aussi, et les onglets suivants gardent leur surlignage
+  if (jetonRenouvellement) fermerSurApi(jetonRenouvellement, enCours)
+  await apresDeconnexion()
+}
+
+/**
+ * Renouvelle la clé avant de l'invalider : l'API ne repère une clé déjà utilisée par une copie, et ne coupe la
+ * session de celle-ci, qu'au renouvellement. Un échec est ignoré : la session finit alors seule sur l'API.
+ */
+async function fermerSurApi(jetonRenouvellement, enCours) {
+  try {
+    // undefined : aucun renouvellement en cours, ou échoué sans refus de l'API ; null : refusé, plus de clé à invalider
+    let jetons = await enCours?.catch(() => undefined)
+    if (jetons === undefined) jetons = await demanderJetons(jetonRenouvellement)
+    if (jetons) await invalider(jetons.jetonRenouvellement)
+  } catch {
+    // API injoignable
+  }
+}
+
+async function invalider(jetonRenouvellement) {
+  try {
+    await envoyerJeton('/token/invalidate', jetonRenouvellement)
+  } catch {
+    // Limite acceptée : la session reste ouverte sur l'API jusqu'à son expiration, avec une clé que le navigateur
+    // ne garde plus
+  }
 }
 
 /**
@@ -79,20 +127,31 @@ export async function deconnecter() {
  * @returns {Promise<Response | null>} null si l'utilisateur n'est pas (ou plus) connecté
  */
 export async function requete(chemin) {
-  const { jeton } = await chrome.storage.local.get('jeton')
-  if (!jeton) return null
+  const numero = numeroSession
+  try {
+    const { jeton } = await chrome.storage.local.get('jeton')
+    if (!jeton) return null
 
-  const reponse = await appeler(chemin, jeton)
-  if (reponse.status !== 401) return reponse
+    const reponse = await appeler(chemin, jeton)
+    if (numero !== numeroSession) return null
+    if (reponse.status !== 401) return reponse
 
-  const nouveauJeton = await renouveler()
-  if (!nouveauJeton) return null
-  const nouvelleReponse = await appeler(chemin, nouveauJeton)
-  if (nouvelleReponse.status === 401) {
-    await deconnecter()
-    return null
+    const jetons = await renouveler()
+    if (!jetons || numero !== numeroSession) return null
+    const nouvelleReponse = await appeler(chemin, jetons.jeton)
+    if (numero !== numeroSession) return null
+    if (nouvelleReponse.status === 401) {
+      await effacerSession()
+      // Sans nouveau renouvellement : cette clé vient d'être obtenue
+      invalider(jetons.jetonRenouvellement)
+      await apresDeconnexion()
+      return null
+    }
+    return nouvelleReponse
+  } catch (erreur) {
+    if (numero !== numeroSession) return null
+    throw erreur
   }
-  return nouvelleReponse
 }
 
 /**
@@ -113,35 +172,46 @@ function appeler(chemin, jeton) {
   })
 }
 
+function envoyerJeton(chemin, jetonRenouvellement) {
+  return fetch(`${API_URL}${chemin}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ refresh_token: jetonRenouvellement }),
+    signal: expiration(),
+  })
+}
+
+/**
+ * Une panne réseau ou une API en erreur (5xx) lève une erreur : la session est peut-être encore valable.
+ *
+ * @returns {Promise<{ jeton: string, jetonRenouvellement: string } | null>} null si l'API refuse
+ */
+async function demanderJetons(jetonRenouvellement) {
+  const reponse = await envoyerJeton('/token/refresh', jetonRenouvellement)
+  if (reponse.status >= 500) throw new Error(`POST /token/refresh : ${reponse.status}`)
+  const donnees = reponse.ok ? await reponse.json().catch(() => ({})) : {}
+  // L'ancien jeton de renouvellement vient d'être consommé : sans le nouveau, la session ne pourrait plus se
+  // prolonger, la réponse vaut donc un refus
+  if (!donnees.token || !donnees.refresh_token) return null
+  return { jeton: donnees.token, jetonRenouvellement: donnees.refresh_token }
+}
+
 function renouveler() {
-  renouvellementEnCours ??= (async () => {
+  if (renouvellementEnCours) return renouvellementEnCours
+  const numero = numeroSession
+  const renouvellement = (async () => {
     try {
       const { jetonRenouvellement } = await chrome.storage.local.get('jetonRenouvellement')
-      if (!jetonRenouvellement) {
-        await deconnecter()
-        return null
+      const jetons = jetonRenouvellement ? await demanderJetons(jetonRenouvellement) : null
+      if (numero === numeroSession) {
+        if (jetons) await chrome.storage.local.set(jetons)
+        else await terminerSession()
       }
-      // Une panne réseau ou une API en erreur (5xx) lève une erreur sans déconnecter : la session est peut-être
-      // encore valable. Seul un refus de l'API déconnecte
-      const reponse = await fetch(`${API_URL}/token/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ refresh_token: jetonRenouvellement }),
-        signal: expiration(),
-      })
-      if (reponse.status >= 500) throw new Error(`POST /token/refresh : ${reponse.status}`)
-      const donnees = reponse.ok ? await reponse.json().catch(() => ({})) : {}
-      // L'ancien jeton de renouvellement vient d'être consommé : sans le nouveau, la session ne pourrait plus se
-      // prolonger, la réponse vaut donc un refus
-      if (!donnees.token || !donnees.refresh_token) {
-        await deconnecter()
-        return null
-      }
-      await chrome.storage.local.set({ jeton: donnees.token, jetonRenouvellement: donnees.refresh_token })
-      return donnees.token
+      return jetons
     } finally {
-      renouvellementEnCours = null
+      if (renouvellementEnCours === renouvellement) renouvellementEnCours = null
     }
   })()
-  return renouvellementEnCours
+  renouvellementEnCours = renouvellement
+  return renouvellement
 }
