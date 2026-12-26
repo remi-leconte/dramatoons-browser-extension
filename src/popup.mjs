@@ -32,6 +32,8 @@ export async function initialiser(doc = document) {
     element('ligneRafraichir').hidden = !actif || !acces
   }
 
+  // Limite acceptée : une lecture lente commencée avant une déconnexion peut finir après elle et afficher un état
+  // dépassé (ancien compte, erreur, ou formulaire après une reconnexion) ; rouvrir la fenêtre affiche le bon
   async function afficher() {
     // L'accès aux sites d'abord, quel que soit le reste : sur les navigateurs Chromium, le retirer peut aussi bloquer l'API,
     // et la fenêtre doit quand même proposer de le rendre

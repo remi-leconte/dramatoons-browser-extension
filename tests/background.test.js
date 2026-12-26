@@ -146,7 +146,7 @@ describe('activation d’un onglet (règles « extension - activation » et « l
     await envoyer({ type: 'deconnexion' })
     repondre(reponse(200, API_LISTE))
 
-    expect(await activation).toEqual({ ok: true, resultat: { actif: false } })
+    expect(await activation).toEqual({ ok: true, resultat: { actif: false, deconnecte: true } })
     expect(chrome.storage.session.donnees).toEqual({})
     expect(injections()).toEqual([])
   })
@@ -479,5 +479,39 @@ describe('activation d’un onglet (règles « extension - activation » et « l
     ])
     expect(chrome.storage.session.donnees).toEqual({})
     expect(chrome.storage.local.donnees).toEqual({})
+  })
+
+  it.each([
+    ['une page bloquée ne répond pas', () => chrome.tabs.sendMessage.mockReturnValue(new Promise(() => {}))],
+    ['l’oubli des onglets échoue', () => chrome.storage.session.remove.mockRejectedValue(new Error('stockage'))],
+  ])('déconnexion : la session est fermée sur l’API même si %s (règle « connexion » 7)', async (_cas, preparer) => {
+    Object.assign(chrome.storage.local.donnees, { jeton: 'jeton-1', jetonRenouvellement: 'renouvellement-1' })
+    Object.assign(chrome.storage.session.donnees, { 'onglet-3': true, 'liste-3': LISTE })
+    fetch
+      .mockResolvedValueOnce(reponse(200, { token: 'jeton-2', refresh_token: 'renouvellement-2' }))
+      .mockResolvedValueOnce(reponse(200))
+    preparer()
+
+    envoyer({ type: 'deconnexion' })
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    expect(fetch.mock.calls.map(([url]) => new URL(url).pathname)).toEqual(['/token/refresh', '/token/invalidate'])
+    expect(chrome.storage.local.donnees).toEqual({})
+  })
+
+  it('requête rejouée refusée : la nouvelle clé est invalidée même si une page bloquée ne répond pas', async () => {
+    Object.assign(chrome.storage.local.donnees, { jeton: 'jeton-1', jetonRenouvellement: 'renouvellement-1' })
+    Object.assign(chrome.storage.session.donnees, { 'onglet-3': true, 'liste-3': LISTE })
+    chrome.tabs.sendMessage.mockReturnValue(new Promise(() => {}))
+    fetch
+      .mockResolvedValueOnce(reponse(401))
+      .mockResolvedValueOnce(reponse(200, { token: 'jeton-2', refresh_token: 'renouvellement-2' }))
+      .mockResolvedValueOnce(reponse(401))
+      .mockResolvedValueOnce(reponse(200))
+
+    envoyer({ type: 'utilisateur' })
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(4))
+    expect(new URL(fetch.mock.calls[3][0]).pathname).toBe('/token/invalidate')
   })
 })

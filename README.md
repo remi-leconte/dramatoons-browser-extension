@@ -37,7 +37,7 @@ L'extension ne parle qu'à l'API de Dramatoons. Elle n'envoie rien de la page vi
 | `storage` | Garder la session et l'état de chaque onglet dans le navigateur. |
 | Accès à l'API de Dramatoons | Se connecter et charger la bibliothèque du lecteur. |
 
-Ce qui est transmis : le login et le mot de passe, à l'API de Dramatoons seulement, à la connexion. L'extension garde ensuite les jetons de session dans le navigateur, jusqu'à la déconnexion. La déconnexion retire le surlignage de tous les onglets et oublie la bibliothèque chargée : celle d'un lecteur ne s'affiche jamais chez un autre.
+Ce qui est transmis : le login et le mot de passe, à l'API de Dramatoons seulement, à la connexion. L'extension garde ensuite les jetons de session dans le navigateur, jusqu'à la déconnexion. La déconnexion les efface, ferme la session sur l'API si elle est joignable, retire le surlignage de tous les onglets et oublie la bibliothèque chargée : celle d'un lecteur ne s'affiche jamais chez un autre.
 
 Si l'accès aux sites est refusé ou retiré dans les réglages du navigateur, la fenêtre le signale et propose de le rendre.
 
