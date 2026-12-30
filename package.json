@@ -1,6 +1,6 @@
 {
   "name": "dramatoons-browser-extension",
-  "version": "2.13.0",
+  "version": "2.15.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -13,5 +13,10 @@
     "happy-dom": "^21.0.4",
     "vitest": "^5.1.1",
     "web-ext": "^10.8.0"
+  },
+  "overrides": {
+    "multimatch": {
+      "minimatch": "^11.0.31"
+    }
   }
 }
