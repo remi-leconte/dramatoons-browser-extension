@@ -45,7 +45,6 @@ Si l'accès aux sites est refusé ou retiré dans les réglages du navigateur, l
 
 - Un titre découpé entre plusieurs éléments de la page (une partie en gras, par exemple) n'est pas reconnu.
 - Seul le cadre principal de la page est surligné, pas ses iframes (widget de commentaires, lecteur intégré).
-- Un document sans page HTML (fichier SVG ou XML affiché seul) n'est pas surligné.
 - Dans la copie d'un élément surligné (carrousel en boucle, carte dupliquée), un titre tronqué est séparé de ses points de suspension : il peut n'être pas surligné, ou l'être comme un webtoon au titre plus court.
 - Un élément que le site retire de la page plus d'une minute, puis y remet et réutilise pour un autre texte, peut continuer d'afficher l'ancien texte.
 - Un titre fait d'un mot courant (« Love », « Home ») est surligné partout où ce mot apparaît.

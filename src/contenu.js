@@ -4,7 +4,6 @@
 // Limites acceptées :
 // - un titre découpé entre plusieurs éléments (<b>Solo</b> Leveling) n'est pas reconnu ;
 // - seul le cadre principal est surligné, pas ses iframes (commentaires, lecteur intégré), souvent d'un autre site ;
-// - un document sans <body> (fichier SVG ou XML) n'est pas surligné ;
 // - dans la copie d'un élément surligné, un titre tronqué est séparé de ses points de suspension : il n'y est plus
 //   reconnu comme tronqué, et peut n'être pas surligné, ou l'être comme un webtoon au titre plus court ;
 // - un élément remis dans la page plus de OUBLI_MS après en être sorti est traité comme une copie : le nœud de texte
